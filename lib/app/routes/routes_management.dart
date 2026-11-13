@@ -447,8 +447,8 @@ abstract class RoutesManagement {
   }
 
   /// Go to the [DashBoardScreen] screen.
-  static void goToMembershipDashBoardScreen() {
-    Get.toNamed<void>(AppRoutes.memberShipRODashboard);
+  static void goToMembershipDashBoardScreen(String madule) {
+    Get.toNamed<void>(AppRoutes.memberShipRODashboard, arguments: madule);
   }
 
   /// Go to the [WadeCampaignScreen] screen.

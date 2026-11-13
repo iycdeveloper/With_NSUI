@@ -12,24 +12,51 @@ import 'package:iyc/screens/widgets/custom_button.dart';
 import 'package:iyc/utils/constants.dart';
 
 class ROAccessScreen extends StatelessWidget {
-  const ROAccessScreen();
+  const ROAccessScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: GetBuilder<ROAccessController>(builder: (logic) {
         return Scaffold(
-            appBar: CustomAppBar(
-                leadingWidth: 44.h,
-                leading: AppbarImage(
-                    onTap: Get.back,
-                    svgPath: ImageConstant.imgBiarrowleftIndigo800,
-                    margin:
-                        EdgeInsets.only(left: 20.h, top: 15.v, bottom: 15.v)),
-                title: AppbarSubtitle1(
-                    text: 'RO Access Home',
-                    margin: EdgeInsets.only(left: 12.h)),
-                styleType: Style.standard),
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              backgroundColor: Colors.white,
+              leadingWidth: mediaQueryData.size.width * 0.12,
+              leading: Container(
+                alignment: Alignment.center,
+                margin: const EdgeInsets.only(left: 10),
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle, color: theme.primaryColor),
+                child: IconButton(
+                    padding: const EdgeInsets.only(left: 10),
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    icon: const Icon(
+                      Icons.arrow_back_ios,
+                      color: Colors.white,
+                    )),
+              ),
+              centerTitle: true,
+              actions: [
+                 InkWell(
+                  onTap:()=> RoutesManagement.goToMembershipDashBoardScreen('NOMINATION'),
+                  child: Icon(
+                    Icons.dashboard,
+                    size: 30,
+                    color: theme.primaryColor,
+                  )),
+                  const SizedBox(
+                        width: 10,
+                      ),
+              ],
+              title: Text(
+                'RO Access Home',
+                style: theme.textTheme.titleLarge!.copyWith(
+                    fontWeight: FontWeight.bold, color: theme.primaryColor),
+              ),
+            ),
             body: Padding(
               padding: const EdgeInsets.all(16.0),
               child: ListView(

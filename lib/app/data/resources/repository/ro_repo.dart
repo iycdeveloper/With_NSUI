@@ -173,7 +173,8 @@ class RoRepo {
   }
 
   getRoStats({
-    String? roId
+    String? roId,
+    String? module
   }) async {
     var data =
     '''[{"V":"${AppConstants.roVersion}",
@@ -184,7 +185,8 @@ class RoRepo {
         "USER_ID":"${await LocalStorageServices().getUserId()}",
         "LATITUDE":"${(await sl<LocationProvider>().getOrFetchCurrentLocation())!.latitude}",
         "LONGITUDE":"${(await sl<LocationProvider>().getOrFetchCurrentLocation())!.longitude}",
-        "RO_ID":"$roId"
+        "RO_ID":"$roId",
+        "MODULE":"$module"
         }]''';
     try {
       var base64encoded = base64.encode(utf8.encode(data));

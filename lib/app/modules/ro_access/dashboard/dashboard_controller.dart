@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:get/get.dart';
 import 'package:iyc/app/core/app_export.dart';
 import 'package:iyc/app/core/utils/progress_dialog_utils.dart';
 import 'package:iyc/app/core/utils/snackbar.dart';
@@ -28,15 +27,23 @@ class DashboardController extends GetxController {
     DropdownItem("Total", "1"),
     DropdownItem("Team", "2"),
   ];
+  dynamic module = '';
+  String roId = '';
 
   @override
   void onInit() async {
+    if (Get.arguments != null) {
+      module = Get.arguments;
+    }
     sharedPreferences = await SharedPreferences.getInstance();
     roRepo = RoRepo();
     roRepo.dioClient = DioClient(Urls.baseUrl, Dio(),
         loggingInterceptor: LoggingInterceptor(),
         sharedPreferences: sharedPreferences!);
+    roId = await getRoDetails();
+
     await getRoStats();
+
     super.onInit();
   }
 
@@ -48,7 +55,7 @@ class DashboardController extends GetxController {
   Future<void> getRoStats() async {
     ProgressDialogUtils.showProgressIndicator();
     ApiResponse apiResponse =
-        await roRepo.getRoStats(roId: Get.find<MemberShipRoController>().roId);
+        await roRepo.getRoStats(roId: roId, module: module);
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       final responseDecoded =
@@ -66,5 +73,28 @@ class DashboardController extends GetxController {
         CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
       }
     }
+  }
+
+  Future<String> getRoDetails() async {
+    ProgressDialogUtils.showProgressIndicator();
+    ApiResponse apiResponse = await roRepo.getRoDetails();
+    if (apiResponse.response != null &&
+        apiResponse.response!.statusCode == 200) {
+      final responseDecoded =
+          jsonDecode(utf8.decode(base64Decode(apiResponse.response!.data)));
+      if (responseDecoded['status'] == "SUCCESS") {
+        ProgressDialogUtils.closeDialog();
+
+        return responseDecoded['response'];
+      } else {
+        ProgressDialogUtils.closeDialog();
+        Get.back();
+        CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        return '';
+      }
+    } else {
+      ProgressDialogUtils.closeDialog();
+    }
+    return '';
   }
 }

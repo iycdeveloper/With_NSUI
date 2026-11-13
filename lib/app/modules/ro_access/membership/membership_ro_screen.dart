@@ -8,59 +8,81 @@ import 'package:iyc/app/widgets/app_bar/custom_app_bar.dart';
 import 'package:iyc/app/widgets/custom_floating_text_field.dart';
 
 class MembershipRoScreen extends StatelessWidget {
-  const MembershipRoScreen();
+  const MembershipRoScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: GetBuilder<MemberShipRoController>(builder: (logic) {
         return Scaffold(
-          appBar: CustomAppBar(
-              leadingWidth: 44.h,
-              leading: AppbarImage(
-                  onTap: Get.back,
-                  svgPath: ImageConstant.imgBiarrowleftIndigo800,
-                  margin: EdgeInsets.only(left: 20.h, top: 15.v, bottom: 15.v)),
-              title: AppbarSubtitle1(
-                  text: 'Membership Scrutiny',
-                  margin: EdgeInsets.only(left: 12.h)),
-              actions: [
-                const InkWell(
-                    onTap: RoutesManagement.goToMembershipDashBoardScreen,
-                    child: Icon(
-                      Icons.dashboard,
-                      size: 30,
-                    )),
-                const SizedBox(
-                  width: 20,
-                ),
-                InkWell(
-                    onTap: RoutesManagement.goToFilterBottomSheet,
-                    child: Stack(
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(0, 13, 0, 0),
-                          child: Icon(
-                            Icons.filter_alt_sharp,
-                            size: 30,
-                          ),
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            backgroundColor: theme.primaryColor,
+            leadingWidth: mediaQueryData.size.width * 0.12,
+            leading: Container(
+              alignment: Alignment.center,
+              margin: const EdgeInsets.only(left: 10),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle, color: theme.primaryColor),
+              child: IconButton(
+                  padding: const EdgeInsets.only(left: 10),
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  icon: const Icon(
+                    Icons.arrow_back_ios,
+                    color: Colors.white,
+                  )),
+            ),
+            centerTitle: true,
+            title: Text(
+              'Membership Scrutiny',
+              style: theme.textTheme.titleLarge!.copyWith(
+                  fontWeight: FontWeight.bold, color: Colors.white),
+            ),
+            actions: [
+              InkWell(
+                  onTap:()=> RoutesManagement.goToMembershipDashBoardScreen('MEMBERSHIP'),
+                  child: Icon(
+                    Icons.dashboard,
+                    size: 30,
+                    color: Colors.white,
+                  )),
+                  const SizedBox(
+                        width: 10,
+                      ),
+              InkWell(
+                  onTap: RoutesManagement.goToFilterBottomSheet,
+                  child: Stack(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+                        child: Icon(
+                          Icons.filter_alt_sharp,
+                          size: 30,
+                          color: Colors.white,
                         ),
-                        if (logic.selectedFilter.isNotEmpty)
-                          Positioned(
-                              right: 0,
-                              top: 0,
-                              child: CircleAvatar(
-                                backgroundColor: Colors.cyanAccent,
-                                radius: 10,
-                                child: Text('${logic.selectedFilter.length}'),
-                              ))
-                      ],
-                    )),
-                const SizedBox(
-                  width: 20,
-                )
-              ],
-              styleType: Style.standard),
+                      ),
+                      if (!logic.selectedFilter.isNotEmpty)
+                        Positioned(
+                            right: 0,
+                            top: 10,
+                            child: CircleAvatar(
+                              backgroundColor: Colors.cyanAccent,
+                              radius: 8,
+                              child: Text(
+                                '${logic.selectedFilter.length}',
+                                style: theme.textTheme.bodySmall!
+                                    .copyWith(color: Colors.black),
+                              ),
+                            )),
+                    ],
+                  )),
+                  const SizedBox(
+                        width: 10,
+                      ),
+            ],
+          ),
           body: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(

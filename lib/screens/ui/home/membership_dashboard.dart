@@ -18,10 +18,8 @@ import 'package:iyc/view_model/nomination/view_nomination_vm.dart';
 import 'package:iyc/view_model/report/reports_vm.dart';
 import 'package:provider/provider.dart';
 
-import '../../../view_model/ro_access/ro_home_vm.dart';
 import 'home_page_drawer.dart';
 import 'iyc_legal/iyc_legal_home.dart';
-import 'ro_access/ro_access_home.dart';
 
 class MembershipDashboard extends StatefulWidget {
   const MembershipDashboard({Key? key}) : super(key: key);
@@ -113,18 +111,6 @@ class _MembershipDashboardState extends State<MembershipDashboard> {
                   },
                   title: "Reports",
                   icon: "assets/iyc_icons/report.png"),
-              IconCard(
-                  onTap: () async {
-                    toPage(
-                        context,
-                        MultiProvider(providers: [
-                          ChangeNotifierProvider(
-                            create: (context) => RoHomeVM(),
-                          )
-                        ], child: RoAccessHome()));
-                  },
-                  title: "RO Access",
-                  icon: "assets/iyc_icons/cfo.png"),
               IconCard(
                   onTap: () async {
                     toPage(

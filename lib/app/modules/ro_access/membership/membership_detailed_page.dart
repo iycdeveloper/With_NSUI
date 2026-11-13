@@ -20,17 +20,32 @@ class MembershipDetailScreen extends StatelessWidget {
         child: logic.showVideo
             ? VideoPlayerExample(videoUrl: nominationDetail['VIDEO'])
             : Scaffold(
-                appBar: CustomAppBar(
-                    leadingWidth: 44.h,
-                    leading: AppbarImage(
-                        onTap: Get.back,
-                        svgPath: ImageConstant.imgBiarrowleftIndigo800,
-                        margin: EdgeInsets.only(
-                            left: 20.h, top: 15.v, bottom: 15.v)),
-                    title: AppbarSubtitle1(
-                        text: '${nominationDetail['member_id']}',
-                        margin: EdgeInsets.only(left: 12.h)),
-                    styleType: Style.standard),
+                appBar: AppBar(
+                  automaticallyImplyLeading: false,
+                  backgroundColor: theme.primaryColor,
+                  leadingWidth: mediaQueryData.size.width * 0.12,
+                  leading: Container(
+                    alignment: Alignment.center,
+                    margin: const EdgeInsets.only(left: 10),
+                    decoration: BoxDecoration(
+                        shape: BoxShape.circle, color: theme.primaryColor),
+                    child: IconButton(
+                        padding: const EdgeInsets.only(left: 10),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                        icon: const Icon(
+                          Icons.arrow_back_ios,
+                          color: Colors.white,
+                        )),
+                  ),
+                  centerTitle: true,
+                  title: Text(
+                    '${nominationDetail['member_id']}',
+                    style: theme.textTheme.titleLarge!.copyWith(
+                        fontWeight: FontWeight.bold, color: Colors.white),
+                  ),
+                ),
                 bottomSheet: Container(
                   height: 50,
                   child: Row(

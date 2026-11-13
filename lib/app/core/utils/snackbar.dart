@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:iyc/app/core/app_export.dart';
 import 'package:iyc/app/core/service/auth_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -91,6 +94,40 @@ abstract class CustomSnackBar{
           ),
         ],
       ),
+    );
+  }
+
+  static void showUpdateAppBox() {
+    // Guard: don't stack multiple update dialogs / don't throw if no overlay.
+    if (Get.isDialogOpen == true) return;
+    if (Get.overlayContext == null && Get.context == null) return;
+    Get.defaultDialog(
+      title: "Update Available",
+      middleText:
+          "A new version of the app is available. Please update to continue.",
+      backgroundColor: theme.primaryColor,
+      titleStyle: theme.textTheme.titleLarge!
+          .copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+      middleTextStyle: theme.textTheme.bodyLarge!.copyWith(color: Colors.white),
+      radius: 10,
+      barrierDismissible: false, // force update
+      textConfirm: "Update",
+      confirmTextColor: theme.primaryColor,
+      buttonColor: Colors.white,
+      onConfirm: () async {
+        final Uri androidUrl = Uri.parse(
+          "https://play.google.com/store/apps/details?id=com.bif.nsui",
+        );
+
+        if (Platform.isAndroid) {
+          if (!await launchUrl(
+            androidUrl,
+            mode: LaunchMode.externalApplication,
+          )) {
+            throw 'Could not launch Play Store';
+          }
+        }
+      },
     );
   }
 

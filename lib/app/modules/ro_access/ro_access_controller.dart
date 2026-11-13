@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -12,6 +13,7 @@ import 'package:iyc/app/data/resources/remote/dio/logging_interceptor.dart';
 import 'package:iyc/app/data/resources/repository/ro_repo.dart';
 import 'package:iyc/app/data/resources/services/db_services.dart';
 import 'package:iyc/app/data/resources/urls.dart';
+import 'package:iyc/app/widgets/bottom_sheet/new_success_bottomshhet.dart';
 import 'package:iyc/model/api_model/base/api_response.dart';
 import 'package:iyc/model/data_model/dropdown_item.dart';
 import 'package:iyc/model/offline_model/database/assembly.dart';
@@ -52,6 +54,15 @@ class ROAccessController extends GetxController {
     Log.printILog(districtListEditScreen!.length);
     update();
     return true;
+  }
+
+  Completer<void>? updateDialogCompleter;
+
+  void handleUpdateBox() {
+    if (updateDialogCompleter != null) return;
+
+    updateDialogCompleter = Completer();
+    CustomSnackBar.showUpdateAppBox();
   }
 
   changeSelectedDistrict(Districts district) {
@@ -310,10 +321,15 @@ class ROAccessController extends GetxController {
       if (responseDecoded['status'] == "SUCCESS") {
         ProgressDialogUtils.closeDialog();
         Get.back();
-        CustomSnackBar.showSuccessSnackBar('Assignment added successfully');
+        await newSuccessBotttomSheet(
+            'Ro Edit', 'Assignment added successfully', '', ' Back');
       } else {
         Get.back();
-        CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        if (responseDecoded['error_code'] == 1001) {
+          handleUpdateBox();
+        } else if (responseDecoded['error_code'] == 9999) {
+          CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        } else {}
       }
     } else {
       Get.back();
@@ -349,7 +365,7 @@ class ROAccessController extends GetxController {
 
   Map<String, String> category = {
     'G': 'General',
-    'B': 'MBC',
+    'B': 'MBC/EBC',
     'M': 'Minority',
     'V': 'NT/VJNT',
     'O': 'OBC',
@@ -544,7 +560,11 @@ class ROAccessController extends GetxController {
       } else {
         loadingPage = false;
         update();
-        CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        if (responseDecoded['error_code'] == 1001) {
+          handleUpdateBox();
+        } else if (responseDecoded['error_code'] == 9999) {
+          CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        } else {}
         return '';
       }
     }
@@ -576,7 +596,11 @@ class ROAccessController extends GetxController {
         update();
       } else {
         ProgressDialogUtils.closeDialog();
-        CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        if (responseDecoded['error_code'] == 1001) {
+          handleUpdateBox();
+        } else if (responseDecoded['error_code'] == 9999) {
+          CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        } else {}
       }
     }
   }
@@ -603,7 +627,11 @@ class ROAccessController extends GetxController {
         getNomination();
         Get.back();
         Get.back();
-        CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        if (responseDecoded['error_code'] == 1001) {
+          handleUpdateBox();
+        } else if (responseDecoded['error_code'] == 9999) {
+          CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        } else {}
       }
     }
   }
@@ -623,7 +651,11 @@ class ROAccessController extends GetxController {
       } else {
         Get.back();
         update();
-        CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        if (responseDecoded['error_code'] == 1001) {
+          handleUpdateBox();
+        } else if (responseDecoded['error_code'] == 9999) {
+          CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
+        } else {}
       }
     }
   }
