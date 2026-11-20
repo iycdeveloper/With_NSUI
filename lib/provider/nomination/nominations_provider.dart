@@ -23,7 +23,7 @@ import 'package:iyc/model/offline_model/database/mandalam.dart';
 import 'package:iyc/model/offline_model/database/states.dart';
 import 'package:iyc/app/data/resources/repository/nomination_repo.dart';
 import 'package:iyc/app/data/resources/repository/payment_repo.dart';
-import 'package:iyc/app/data/resources/services/aws_upload_services.dart';
+import 'package:iyc/app/data/resources/services/election_sign/election_sign_service.dart';
 import 'package:iyc/app/data/resources/services/db_services.dart';
 import 'package:iyc/app/data/resources/services/image_services.dart';
 import 'package:iyc/app/data/resources/services/local_storage_services.dart';
@@ -197,12 +197,68 @@ class NominationsProvider extends ChangeNotifier {
     // DropdownItem("MBC", "B"),
     DropdownItem("Minority", "M"),
     DropdownItem("OBC", "O"),
+    DropdownItem("EBC", "EBC"),
     DropdownItem("SC", "S"), //
     DropdownItem("ST", "T"), //
     DropdownItem("Specially abled", "PH"),
     // DropdownItem("Transgender", "TG"),
     DropdownItem("Unknown", "U"),
   ];
+
+  // --- Timestamped S3 object names for the current upload run (transient) ---
+  // Media is uploaded under <memberId>_<type>_<stamp>.jpg / <memberId>_<stamp>.mp4
+  // via the signed-URL presign flow (ElectionSignService) so re-submits never
+  // overwrite; the same names are sent in syncNomination so the backend can
+  // record/serve the exact copy. stamp = UTC yyyyMMdd'T'HHmmss — it MUST contain
+  // a non-digit (the 'T'), else the presign ownership check treats the numeric
+  // segment as a foreign member id and returns forbidden_key.
+  String? mediaStamp;
+
+  void assignMediaStamp() {
+    final d = DateTime.now().toUtc();
+    String two(int n) => n.toString().padLeft(2, '0');
+    mediaStamp =
+        '${d.year}${two(d.month)}${two(d.day)}T${two(d.hour)}${two(d.minute)}${two(d.second)}';
+  }
+
+  String get _memberId => nominationBatchNumber + "01";
+  static bool _hasPath(String? p) => p != null && p.isNotEmpty;
+
+  String? get uCategoryDocName =>
+      mediaStamp != null && _hasPath(pickedCategoryFilePath)
+          ? '${_memberId}_CATEGORY_DOC_$mediaStamp.jpg'
+          : null;
+  String? get uPhotoName => mediaStamp != null && _hasPath(pickedProfileFilePath)
+      ? '${_memberId}_P_$mediaStamp.jpg'
+      : null;
+  String? get uIdFrontName => mediaStamp != null && _hasPath(pickedIdProofPath)
+      ? '${_memberId}_ID_FRONT_DOC_$mediaStamp.jpg'
+      : null;
+  String? get uIdBackName => mediaStamp != null && _hasPath(pickedIDBackFilePath)
+      ? '${_memberId}_ID_BACK_DOC_$mediaStamp.jpg'
+      : null;
+  String? get uStudentIdName =>
+      mediaStamp != null && _hasPath(pickedStudentIDFilePath)
+          ? '${_memberId}_STUDENT_ID_DOC_$mediaStamp.jpg'
+          : null;
+  String? get uStudentIdBackName =>
+      mediaStamp != null && _hasPath(pickedStudentIDBackFilePath)
+          ? '${_memberId}_STUDENT_ID_BACK_DOC_$mediaStamp.jpg'
+          : null;
+  String? get uCaseFileName =>
+      mediaStamp != null && _hasPath(pickedCaseFilePath)
+          ? '${_memberId}_CASE_FILE_DOC_$mediaStamp.jpg'
+          : null;
+  String? get uBplCardName => mediaStamp != null && _hasPath(pickedBPLFilePath)
+      ? '${_memberId}_BPL_CARD_DOC_$mediaStamp.jpg'
+      : null;
+  String? get uVideoName => mediaStamp != null && _hasPath(pickedVideoFilePath)
+      ? '${_memberId}_$mediaStamp.mp4'
+      : null;
+  String? get uDobName => mediaStamp != null && _hasPath(pickedDobFilePath)
+      ? '${_memberId}_DOB_$mediaStamp.jpg'
+      : null;
+
   List<DropdownItem> candidateLevelList = [
     // First level of nomination happens only at University and College
     // DropdownItem("State President", "10"),
@@ -907,6 +963,34 @@ class NominationsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Single-flow counterpart to [pickDocument]'s `amImage` case + [saveVideo]:
+  /// takes the live-captured photo and video from [LiveCaptureWidget] and
+  /// saves both, so the rest of the form/upload flow (s3uploadAllMemberImages,
+  /// validateForm) keeps reading pickedProfileFile*/pickedVideoFile* exactly
+  /// as before.
+  saveLiveCapture(File photo, File video) async {
+    final Directory extDir = await getApplicationDocumentsDirectory();
+    final String dirPath = extDir.path;
+
+    final String photoFilePath = '$dirPath/${p.basename(photo.path)}';
+    final File savedPhoto = (photo.path == photoFilePath)
+        ? photo
+        : await photo.copy(photoFilePath);
+    pickedProfileFile = savedPhoto;
+    pickedProfileFilePath = savedPhoto.path;
+    showProfileImage = true;
+
+    final String videoFilePath = '$dirPath/${p.basename(video.path)}';
+    final File savedVideo = (video.path == videoFilePath)
+        ? video
+        : await video.copy(videoFilePath);
+    pickedVideoFile = savedVideo;
+    pickedVideoFilePath = savedVideo.path;
+    showVideoFile = true;
+
+    notifyListeners();
+  }
+
   getNominationAmount(
     BuildContext context,
   ) async {
@@ -932,6 +1016,8 @@ class NominationsProvider extends ChangeNotifier {
         apiResponse.response!.statusCode == 200) {
       final responseDecoded =
           jsonDecode(utf8.decode(base64Decode(apiResponse.response!.data)));
+      print("submit nomination response...............................");
+      print(responseDecoded);
 
       if (responseDecoded['status'] == "SUCCESS") {
         Navigator.of(context).pop();
@@ -962,6 +1048,8 @@ class NominationsProvider extends ChangeNotifier {
       }
       notifyListeners();
     } else {
+      print("submit nomination failed...............................");
+      print(apiResponse.error.message.toString());
       Navigator.of(context).pop();
       CustomSnackBar.showErrorSnackBar(apiResponse.error.message.toString());
     }
@@ -1036,72 +1124,27 @@ class NominationsProvider extends ChangeNotifier {
   s3uploadAllMemberImages() async {
     bool? returnValue;
     print("start uploading the document");
+    assignMediaStamp();
+    final String folderPath =
+        "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
+            _memberId;
     final uploadResult = await Future.wait(
       [
         if ((isSelectedFeeWaiverCategory || selectedCategory == 'O') &&
             pickedCategoryFilePath != null)
-          uploadDocument(
-              pickedCategoryFilePath,
-              "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                  nominationBatchNumber +
-                  "01",
-              "${nominationBatchNumber + "01"}_CATEGORY_DOC.jpg"),
+          uploadDocument(pickedCategoryFilePath, folderPath, uCategoryDocName),
+        uploadDocument(pickedProfileFilePath, folderPath, uPhotoName),
+        uploadDocument(pickedIdProofPath, folderPath, uIdFrontName),
+        uploadDocument(pickedIDBackFilePath, folderPath, uIdBackName),
+        uploadDocument(pickedStudentIDFilePath, folderPath, uStudentIdName),
         uploadDocument(
-            pickedProfileFilePath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}_P.jpg"),
-        uploadDocument(
-            pickedIdProofPath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}_ID_FRONT_DOC.jpg"),
-        uploadDocument(
-            pickedIDBackFilePath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}_ID_BACK_DOC.jpg"),
-        uploadDocument(
-            pickedStudentIDFilePath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}_STUDENT_ID_DOC.jpg"),
-        uploadDocument(
-            pickedStudentIDBackFilePath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}_STUDENT_ID_BACK_DOC.jpg"),
+            pickedStudentIDBackFilePath, folderPath, uStudentIdBackName),
         if (pendingCaseValue)
-          uploadDocument(
-              pickedCaseFilePath,
-              "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                  nominationBatchNumber +
-                  "01",
-              "${nominationBatchNumber + "01"}_CASE_FILE_DOC.jpg"),
+          uploadDocument(pickedCaseFilePath, folderPath, uCaseFileName),
         if (bplStatusVal == 1)
-          uploadDocument(
-              pickedBPLFilePath,
-              "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                  nominationBatchNumber +
-                  "01",
-              "${nominationBatchNumber + "01"}_BPL_CARD_DOC.jpg"),
-        uploadDocument(
-            pickedVideoFilePath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}.mp4"),
-        uploadDocument(
-            pickedDobFilePath,
-            "NSUI/MEMBERSHIP/${await LocalStorageServices().getSTCode()}/OM/" +
-                nominationBatchNumber +
-                "01",
-            "${nominationBatchNumber + "01"}_DOB.jpg"),
+          uploadDocument(pickedBPLFilePath, folderPath, uBplCardName),
+        uploadDocument(pickedVideoFilePath, folderPath, uVideoName),
+        uploadDocument(pickedDobFilePath, folderPath, uDobName),
       ],
     );
 
@@ -1115,14 +1158,12 @@ class NominationsProvider extends ChangeNotifier {
   }
 
   Future<bool> uploadDocument(
-      String? filePath, String destinationDirectory, String fileName) async {
-    if (filePath == null) {
+      String? filePath, String folderPath, String? fileName) async {
+    if (filePath == null || fileName == null) {
       return false;
     }
-    String? result = await AwsUploadServices().uploadFile(
-        file: File(filePath),
-        destDir: destinationDirectory,
-        filename: fileName);
+    String? result = await ElectionSignService.shared.uploadFile(
+        file: File(filePath), folderPath: folderPath, filename: fileName);
 
     if (result is String)
       return true;
@@ -1227,25 +1268,23 @@ class NominationsProvider extends ChangeNotifier {
       "CATEGORY": "$selectedCategory",
       "POST": getPOSTvalue(),
       "BPL_CARD": bplStatusVal == 0 ? "No" : "Yes",
-      "BPL_CARD_DOC":
-          bplStatusVal == 1 ? "${nominationBatchNumber}_BPL_CARD_DOC.jpg" : "",
+      "BPL_CARD_DOC": uBplCardName ?? "",
       "CONVICT": pendingCaseValue ? "Yes" : "NO",
       "CASE_PENDING": pendingCaseValue ? "Yes" : "NO",
-      "CASE_DOC":
-          pendingCaseValue ? "${nominationBatchNumber}_CASE_DOC.jpg" : "",
+      "CASE_DOC": uCaseFileName ?? "",
       "PREVIOUS_OB": "No",
       "PYC_PRESIDENT": "No",
       "OLD_BARCODE": "",
       "DECLARATION_STATUS": "${declarationStatus ? 1 : 0}",
       "ID_TYPE": selectedIdType,
-      "STUDENT_ID_DOC": "${nominationBatchNumber}_STUDENT_D.jpg",
-      "STUDENT_ID_DOC_BACK": "${nominationBatchNumber}_STUDENT_D_BACK.jpg",
+      "STUDENT_ID_DOC": uStudentIdName ?? "",
+      "STUDENT_ID_DOC_BACK": uStudentIdBackName ?? "",
 
-      "ID_DOC": "${nominationBatchNumber}_D.jpg",
-      "ID_DOC_BACK": "${nominationBatchNumber}_D_BACK.jpg",
-      "CATEGORY_DOC": isCategoryNeedDocuments
-          ? "${nominationBatchNumber}_CATEGORY_DOC.jpg"
-          : "",
+      "ID_DOC": uIdFrontName ?? "",
+      "ID_DOC_BACK": uIdBackName ?? "",
+      "CATEGORY_DOC": isCategoryNeedDocuments ? (uCategoryDocName ?? "") : "",
+      "PHOTO_LINK": uPhotoName ?? "",
+      "VIDEO": uVideoName ?? "",
       "CHANNEL": "M",
       "ID_VALUE": idCardNumberController.text,
       "STUDENT_ID_VALUE": studentidNumberController.text,

@@ -47,7 +47,8 @@ class MemberShipRoController extends GetxController
     'V': 'NT/VJNT',
     'O': 'OBC',
     'S': 'SC',
-    'ST': 'T'
+    'ST': 'T',
+    'EBC': 'EBC'
   };
   Map<String, String> scrutinyStatus = {
     '0': 'INPROCESS',

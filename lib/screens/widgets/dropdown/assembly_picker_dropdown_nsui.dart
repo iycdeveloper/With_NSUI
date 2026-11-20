@@ -32,6 +32,12 @@ class AssemblyPickerDropDownNSUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final list = assemblyList ?? [];
+    // Dropdown items are keyed by list index, not assemblyCode: backend/test
+    // data can contain duplicate assembly codes, and DropdownButton requires
+    // at most one item to match the current value or it throws.
+    final selectedIndex =
+        currentAssembly == null ? -1 : list.indexOf(currentAssembly!);
     return viewOnly
         ? DropDownTextField(title: selectedAssembly, label: "University")
         : Container(
@@ -62,7 +68,7 @@ class AssemblyPickerDropDownNSUI extends StatelessWidget {
                           left: 10,
                           right: 10),
                       child: DropdownButtonHideUnderline(
-                        child: DropdownButton<dynamic>(
+                        child: DropdownButton<int>(
                                                     borderRadius: BorderRadius.circular(10),
 
                           dropdownColor: Colors.white,
@@ -83,19 +89,22 @@ class AssemblyPickerDropDownNSUI extends StatelessWidget {
                               color: Color(0xFF1356BF),
                             ),
                           ),
-                          value: currentAssembly?.assemblyCode,
+                          value: selectedIndex >= 0 ? selectedIndex : null,
                           isDense: true,
                           isExpanded: true,
-                          onChanged: onChanged,
-                          items: assemblyList?.map((value) {
+                          onChanged: (index) {
+                            if (index != null) onChanged(list[index]);
+                          },
+                          items: list.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final value = entry.value;
                             return DropdownMenuItem(
-                              value: value.assemblyCode,
+                              value: index,
                               child: Padding(
                                 padding: const EdgeInsets.all(4.0),
                                 child: Text(
                                   value.name,
-                                  style: currentAssembly?.assemblyCode ==
-                                          value.assemblyCode
+                                  style: index == selectedIndex
                                       ? theme.textTheme.bodyLarge!.copyWith(
                                           color:
                                               theme.textTheme.bodyLarge!.color,

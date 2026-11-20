@@ -246,25 +246,23 @@ class _NominationsMainState extends State<NominationsMain> {
                                           return null;
                                         },
                                       ),
-                                      UploadButtonImageNSUI(
+                                      UploadButtonLiveCapture(
                                         lablecolor:
                                             theme.textTheme.bodyLarge!.color,
                                         buttonTextLabel: model.showProfileImage
-                                            ? "Change Photo"
-                                            : "Upload Photo",
-                                        onTap: (str) {
+                                            ? "Change Photo & Video"
+                                            : "Upload Photo & Video",
+                                        onCaptured: (photo, video) {
                                           context
                                               .read<NominationsProvider>()
-                                              .pickDocument(
-                                                  str,
-                                                  model.pickedProfileFilePath,
-                                                  upload.DocumentType.amImage);
+                                              .saveLiveCapture(photo, video);
                                         },
-                                        pickedFile: model.pickedProfileFile,
+                                        pickedPhotoFile:
+                                            model.pickedProfileFile,
+                                        pickedVideoFile: model.pickedVideoFile,
                                         showImage: model.showProfileImage,
                                         labelText: 'Upload Photo',
                                         icon: Icons.add_a_photo_outlined,
-                                        onlyCamera: true,
                                       ),
 
                                       TextFieldWithLabelNSUI(
@@ -495,8 +493,8 @@ class _NominationsMainState extends State<NominationsMain> {
                                         lablecolor:
                                             theme.textTheme.bodyLarge!.color,
                                         buttonTextLabel: model.showDobProof
-                                            ? "Change DOB Proof "
-                                            : "Upload DOB proof ",
+                                            ? "Change DOB Proof (10th Marksheet)"
+                                            : "Upload DOB proof (10th marksheet)",
                                         onTap: (str) => context
                                             .read<NominationsProvider>()
                                             .pickDocument(
@@ -505,7 +503,8 @@ class _NominationsMainState extends State<NominationsMain> {
                                                 upload.DocumentType.dob),
                                         pickedFile: model.pickedDobFile,
                                         showImage: model.showDobProof,
-                                        labelText: 'Upload DOB Proof',
+                                        labelText:
+                                            'Upload DOB Proof (10th Marksheet)',
                                         icon: Icons.event_available_outlined,
                                       ),
                                       _sectionHeader(Icons.school_rounded,
@@ -575,12 +574,7 @@ class _NominationsMainState extends State<NominationsMain> {
                                             FocusScope.of(context).unfocus();
                                             context
                                                 .read<NominationsProvider>()
-                                                .changeSelectedDistrict(context
-                                                    .read<NominationsProvider>()
-                                                    .districtList!
-                                                    .singleWhere((element) =>
-                                                        element.districtCode ==
-                                                        value));
+                                                .changeSelectedDistrict(value);
                                           }),
                                       AssemblyPickerDropDownNSUI(
                                           labelcolor:
@@ -598,12 +592,7 @@ class _NominationsMainState extends State<NominationsMain> {
                                             FocusScope.of(context).unfocus();
                                             context
                                                 .read<NominationsProvider>()
-                                                .changeSelectedAssembly(context
-                                                    .read<NominationsProvider>()
-                                                    .assemblyList!
-                                                    .singleWhere((element) =>
-                                                        element.assemblyCode ==
-                                                        value));
+                                                .changeSelectedAssembly(value);
                                           }),
                                       // College selection hidden — nomination
                                       // now happens at University/College level
@@ -729,20 +718,6 @@ class _NominationsMainState extends State<NominationsMain> {
                                       //     lable: 'College'),
                                       _sectionHeader(Icons.tune_rounded,
                                           'Additional Details'),
-                                      UploadButtonVideo(
-                                        labelcolor:
-                                            theme.textTheme.bodyLarge!.color,
-                                        buttonTextLabel: model.showVideoFile
-                                            ? "Change video"
-                                            : "Upload Video",
-                                        onTap: (str) => context
-                                            .read<NominationsProvider>()
-                                            .saveVideo(str),
-                                        pickedFile: model.pickedVideoFile,
-                                        showImage: model.showVideoFile,
-                                        lable: 'Upload Video',
-                                        icon: Icons.videocam_outlined,
-                                      ),
                                       TextFieldWithLabelNSUI(
                                         labelcolor:
                                             theme.textTheme.bodyLarge!.color,
@@ -1713,7 +1688,7 @@ class _NominationsMainState extends State<NominationsMain> {
                                                           .width *
                                                       0.8,
                                                   child: const Text(
-                                                    'I Am Under 27 years Of Age And Am Eligible To Contest As per the Norms Laid Down By NSUI. If use of private agencies for membership is proved it will result disqualification of my candidature',
+                                                    'I Am 27 Or Under 27 years Of Age And Am Eligible To Contest As per the Norms Laid Down By NSUI. If use of private agencies for membership is proved it will result disqualification of my candidature',
                                                     style: TextStyle(
                                                         color: Color.fromARGB(
                                                             255, 40, 31, 31),

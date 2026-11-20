@@ -370,7 +370,8 @@ class ROAccessController extends GetxController {
     'V': 'NT/VJNT',
     'O': 'OBC',
     'S': 'SC',
-    'ST': 'T'
+    'ST': 'T',
+    'EBC': 'EBC'
   };
 
   List<DropdownItem> candidateLevelList = [

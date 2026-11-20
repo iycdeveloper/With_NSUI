@@ -24,7 +24,9 @@ dependencies:
   crop_image: ^1.0.15 # Not in use
   cross_file: ^0.3.3+4 # need to check
   cross_scroll: ^0.1.1
+  crypto: ^3.0.6
   cupertino_icons: ^1.0.2
+  encrypt: ^5.0.3
   detectable_text_field: ^3.0.2 # Need to check
   device_info_plus: ^11.2.1
   android_id: ^0.5.2+1

@@ -34,6 +34,12 @@ class DistrictPickerDropDownNSUI extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final list = districtList ?? [];
+    // Dropdown items are keyed by list index, not districtCode: backend/test
+    // data can contain duplicate district codes, and DropdownButton requires
+    // at most one item to match the current value or it throws.
+    final selectedIndex =
+        currentDistrict == null ? -1 : list.indexOf(currentDistrict!);
     return viewOnly
         ? DropDownTextField(
             title: selectedConstituency,
@@ -69,7 +75,7 @@ class DistrictPickerDropDownNSUI extends StatelessWidget {
                           left: 10,
                           right: 10),
                       child: DropdownButtonHideUnderline(
-                        child: DropdownButton<dynamic>(
+                        child: DropdownButton<int>(
                                                     borderRadius: BorderRadius.circular(10),
 
                           dropdownColor: Colors.white,
@@ -90,18 +96,22 @@ class DistrictPickerDropDownNSUI extends StatelessWidget {
                               color: Color(0xFF1356BF),
                             ),
                           ),
-                          value: currentDistrict?.districtCode,
+                          value: selectedIndex >= 0 ? selectedIndex : null,
                           isDense: true,
                           isExpanded: true,
-                          onChanged: onChanged,
-                          items: districtList?.map((value) {
+                          onChanged: (index) {
+                            if (index != null) onChanged(list[index]);
+                          },
+                          items: list.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final value = entry.value;
                             return DropdownMenuItem(
-                              value: value.districtCode,
+                              value: index,
                               child: Padding(
                                 padding: const EdgeInsets.all(4.0),
                                 child: Text(
                                   value.name,
-                                  style: currentDistrict?.districtCode == value.districtCode
+                                  style: index == selectedIndex
                                             ? theme.textTheme.bodyLarge!
                                                 .copyWith(
                                                     color: theme.textTheme
