@@ -62,3 +62,30 @@ class DobRules {
   static String _fmt(DateTime d) =>
       "${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}";
 }
+
+/// DOB rules for Nomination (Phase 1 & 2) only — a fixed, literal date range
+/// rather than [DobRules]'s age-as-on-cutoff calculation. Membership keeps
+/// using [DobRules] unchanged.
+class NominationDobRules {
+  NominationDobRules._();
+
+  static final DateTime earliestAllowedDob = DateTime(1998, 11, 26);
+  static final DateTime latestAllowedDob = DateTime(2010, 11, 26);
+
+  /// True when [dob] falls within [earliestAllowedDob]–[latestAllowedDob]
+  /// (both inclusive).
+  static bool isValid(DateTime dob) =>
+      !dob.isBefore(earliestAllowedDob) && !dob.isAfter(latestAllowedDob);
+
+  /// Validation message for a picked [dob]; null when acceptable.
+  static String? errorText(DateTime? dob) {
+    if (dob == null) return "Please select Date of Birth";
+    if (!isValid(dob)) {
+      return "Date of Birth must be between ${_fmt(earliestAllowedDob)} and ${_fmt(latestAllowedDob)}";
+    }
+    return null;
+  }
+
+  static String _fmt(DateTime d) =>
+      "${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}";
+}

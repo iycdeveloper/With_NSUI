@@ -576,8 +576,8 @@ class NominationsProviderPhase2 extends ChangeNotifier {
   String? dobError;
 
   changeDate(DateTime timeData) {
-    if (!DobRules.isValid(timeData)) {
-      dobError = DobRules.errorText(timeData);
+    if (!NominationDobRules.isValid(timeData)) {
+      dobError = NominationDobRules.errorText(timeData);
       CustomSnackBar.showErrorSnackBar(dobError!);
       notifyListeners();
       return;
@@ -1635,8 +1635,8 @@ class NominationsProviderPhase2 extends ChangeNotifier {
     if (selectedDate == null) {
       showCustomSnackBar("Kindly select Date of Birth", context);
       validatedSuccess = false;
-    } else if (!DobRules.isValid(eventDate)) {
-      showCustomSnackBar(DobRules.errorText(eventDate)!, context);
+    } else if (!NominationDobRules.isValid(eventDate)) {
+      showCustomSnackBar(NominationDobRules.errorText(eventDate)!, context);
       validatedSuccess = false;
     }
     if (selectedGender == null) {

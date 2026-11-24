@@ -501,19 +501,21 @@ class _NominationsMainState extends State<NominationsMainPhase2> {
                                           errorText: model.dobError,
                                           onTap: () async {
                                             FocusScope.of(context).unfocus();
-                                            // DOB restricted to the membership
-                                            // age band (see DobRules): only the
-                                            // 16-27 window as on the cut-off
-                                            // date is selectable.
+                                            // DOB restricted to the nomination
+                                            // date range (see
+                                            // NominationDobRules): only
+                                            // 26-Nov-1998 to 26-Nov-2010 is
+                                            // selectable.
                                             final datePick =
                                                 await showDatePicker(
                                               context: context,
                                               initialDate:
-                                                  DobRules.latestAllowedDob(),
-                                              firstDate:
-                                                  DobRules.earliestAllowedDob(),
-                                              lastDate:
-                                                  DobRules.latestAllowedDob(),
+                                                  NominationDobRules
+                                                      .latestAllowedDob,
+                                              firstDate: NominationDobRules
+                                                  .earliestAllowedDob,
+                                              lastDate: NominationDobRules
+                                                  .latestAllowedDob,
                                               builder: (BuildContext? context,
                                                   Widget? child) {
                                                 return Theme(

@@ -581,9 +581,10 @@ class NominationsProvider extends ChangeNotifier {
   }
 
   // Categories that require a supporting document / qualify for fee waiver:
-  // SC ("S"), ST ("T"), Specially abled ("PH"). Exact-match so multi-char
-  // codes like Transgender ("TG") don't accidentally collide via substring.
-  static const List<String> _docRequiredCategories = ["S", "T", "PH"];
+  // SC ("S"), ST ("T"), Specially abled ("PH"), EBC ("EBC"). Exact-match so
+  // multi-char codes like Transgender ("TG") don't accidentally collide via
+  // substring.
+  static const List<String> _docRequiredCategories = ["S", "T", "PH", "EBC"];
 
   changeCategory(String val) {
     selectedCategory = val;
@@ -604,8 +605,8 @@ class NominationsProvider extends ChangeNotifier {
   String? dobError;
 
   changeDate(DateTime timeData) {
-    if (!DobRules.isValid(timeData)) {
-      dobError = DobRules.errorText(timeData);
+    if (!NominationDobRules.isValid(timeData)) {
+      dobError = NominationDobRules.errorText(timeData);
       CustomSnackBar.showErrorSnackBar(dobError!);
       notifyListeners();
       return;
@@ -1230,10 +1231,8 @@ class NominationsProvider extends ChangeNotifier {
     }
   }
 
-  syncNomination(
-    BuildContext context,
-  ) async {
-    var nominationMap = {
+  Future<Map<String, dynamic>> buildNominationPayloadMap() async {
+    return {
       "V": AppConstants.nominationVersion,
       "ORG": "NSUI",
       "DEVICE_ID": await getDeviceIdentifier(),
@@ -1283,6 +1282,7 @@ class NominationsProvider extends ChangeNotifier {
       "ID_DOC": uIdFrontName ?? "",
       "ID_DOC_BACK": uIdBackName ?? "",
       "CATEGORY_DOC": isCategoryNeedDocuments ? (uCategoryDocName ?? "") : "",
+      "DOB_DOC": uDobName ?? "",
       "PHOTO_LINK": uPhotoName ?? "",
       "VIDEO": uVideoName ?? "",
       "CHANNEL": "M",
@@ -1292,6 +1292,12 @@ class NominationsProvider extends ChangeNotifier {
       "COURSE": courseController.text,
       "AMOUNT": "$amountTobePayed"
     };
+  }
+
+  syncNomination(
+    BuildContext context,
+  ) async {
+    var nominationMap = await buildNominationPayloadMap();
     showNetworkLoadingDialog(context, willPopScope: false);
     String testJsonData = '''[${jsonEncode(nominationMap)}]''';
     String data = base64.encode(utf8.encode(testJsonData));
@@ -1484,8 +1490,8 @@ class NominationsProvider extends ChangeNotifier {
     if (selectedDate == null) {
       showCustomSnackBar("Kindly select Date of Birth", context);
       validatedSuccess = false;
-    } else if (!DobRules.isValid(eventDate)) {
-      showCustomSnackBar(DobRules.errorText(eventDate)!, context);
+    } else if (!NominationDobRules.isValid(eventDate)) {
+      showCustomSnackBar(NominationDobRules.errorText(eventDate)!, context);
       validatedSuccess = false;
     }
     if (selectedGender == null) {

@@ -391,12 +391,17 @@ class _NominationsMainState extends State<NominationsMain> {
                                         label: "Aadhaar ID Card",
                                         icon: Icons.credit_card_outlined,
                                         hintText: "Aadhaar ID Card",
-                                        keyBoardType: TextInputType.name,
+                                        keyBoardType: TextInputType.number,
+                                        maxLength: 12,
+                                        inputFormatters: [
+                                          FilteringTextInputFormatter.digitsOnly,
+                                        ],
                                         controller:
                                             model.idCardNumberController,
                                         validation: (value) {
-                                          if (value.isEmpty) {
-                                            return 'Enter A Valid Aadhaar Number';
+                                          if (value.isEmpty ||
+                                              value.length != 12) {
+                                            return 'Enter A Valid 12-Digit Aadhaar Number';
                                           }
                                           return null;
                                         },
@@ -445,19 +450,21 @@ class _NominationsMainState extends State<NominationsMain> {
                                           errorText: model.dobError,
                                           onTap: () async {
                                             FocusScope.of(context).unfocus();
-                                            // DOB restricted to the membership
-                                            // age band (see DobRules): only the
-                                            // 16-27 window as on the cut-off
-                                            // date is selectable.
+                                            // DOB restricted to the nomination
+                                            // date range (see
+                                            // NominationDobRules): only
+                                            // 26-Nov-1998 to 26-Nov-2010 is
+                                            // selectable.
                                             final datePick =
                                                 await showDatePicker(
                                               context: context,
                                               initialDate:
-                                                  DobRules.latestAllowedDob(),
-                                              firstDate:
-                                                  DobRules.earliestAllowedDob(),
-                                              lastDate:
-                                                  DobRules.latestAllowedDob(),
+                                                  NominationDobRules
+                                                      .latestAllowedDob,
+                                              firstDate: NominationDobRules
+                                                  .earliestAllowedDob,
+                                              lastDate: NominationDobRules
+                                                  .latestAllowedDob,
                                               builder: (BuildContext? context,
                                                   Widget? child) {
                                                 return Theme(
