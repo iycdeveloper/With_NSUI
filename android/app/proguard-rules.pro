@@ -14,3 +14,14 @@
 -dontwarn androidx.window.sidecar.SidecarInterface
 -dontwarn androidx.window.sidecar.SidecarProvider
 -dontwarn androidx.window.sidecar.SidecarWindowLayoutInfo
+
+# camera_android_camerax ships no consumer ProGuard rules of its own and
+# bridges CameraX via Pigeon's reflection-based ProxyApi pattern. Without
+# these keep rules, R8 strips/renames the classes it looks up by reflection
+# in a release build, which breaks the native "ProcessCameraProvider.isBound"
+# channel used by the Nomination selfie-video recorder — it works in debug
+# (unminified) but is non-functional in the Play Store build.
+-keep class io.flutter.plugins.camerax.** { *; }
+-dontwarn io.flutter.plugins.camerax.**
+-keep class androidx.camera.** { *; }
+-dontwarn androidx.camera.**

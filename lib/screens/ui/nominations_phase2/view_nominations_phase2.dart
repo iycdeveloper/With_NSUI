@@ -99,7 +99,7 @@ class ViewNominationPhase2 extends StatelessWidget {
                     if (model.nominationMember.assemblyCode != null &&
                         model.nominationMember.assemblyCode!.isNotEmpty)
                       LabelWithTextWidget(
-                        label: "Assembly/Zone",
+                        label: "College",
                         text: model.assemblyList.any((element) =>
                                 element.assemblyCode ==
                                 model.nominationMember.assemblyCode)

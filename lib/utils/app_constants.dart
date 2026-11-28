@@ -11,12 +11,12 @@ class AppConstants {
   static String membershipVersion = "1.2"; //
   static String iycVersion = "1.0";
   static String channel = "M";
-  static String nominationVersion = "1.8";
+  static String nominationVersion = "1.9";
   static final String unitManagementVersion = "1.0";
   static String reportsVersion = "1.0";
   static String scrutinyVersion = "1.1";
   static final String complaintsVersion = "1.0";
-  static final String roVersion = "1.0";
+  static final String roVersion = "1.6";
   static final String voterSearchVersion = "1.0";
   static final String checkInVersion = "1.0";
 

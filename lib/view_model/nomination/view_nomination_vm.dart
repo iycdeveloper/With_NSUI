@@ -41,6 +41,7 @@ class ViewNominationVm extends ChangeNotifier {
     DropdownItem("ST", "T"), //
     DropdownItem(
         "Physically Handicapped", "PH"), //  need to upload category docment
+    DropdownItem("EBC", "EBC"),
     DropdownItem("Unknown", "U"),
   ];
   List<Districts> districtList = [];

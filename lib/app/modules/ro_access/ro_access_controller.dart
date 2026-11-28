@@ -10,9 +10,11 @@ import 'package:iyc/app/core/utils/progress_dialog_utils.dart';
 import 'package:iyc/app/core/utils/snackbar.dart';
 import 'package:iyc/app/data/resources/remote/dio/dio_client.dart';
 import 'package:iyc/app/data/resources/remote/dio/logging_interceptor.dart';
+import 'package:iyc/app/data/resources/repository/constant_repo.dart';
 import 'package:iyc/app/data/resources/repository/ro_repo.dart';
 import 'package:iyc/app/data/resources/services/db_services.dart';
 import 'package:iyc/app/data/resources/urls.dart';
+import 'package:iyc/app/modules/ro_access/ro_nomination_list_screen.dart';
 import 'package:iyc/app/widgets/bottom_sheet/new_success_bottomshhet.dart';
 import 'package:iyc/model/api_model/base/api_response.dart';
 import 'package:iyc/model/data_model/dropdown_item.dart';
@@ -145,13 +147,12 @@ class ROAccessController extends GetxController {
   editInitcall(dynamic nominationDetails2) async {
     clearAllEditScreen();
     nominationEditDetails = nominationDetails2;
-    var assemblyList = await DbServices.db
-        .getAllAssemblyByState(nominationEditDetails['state']);
-    for (var i in assemblyList) {
-      if (i.name == nominationEditDetails['as_name']) {
-        selectedEditAssembly = i;
-      }
-    }
+
+    // District is the only one of the old generic hierarchy fields that can
+    // meaningfully apply to a Nomination record (real place names);
+    // Assembly/Mandalam never match — a college name or an empty string for
+    // a State-level nomination isn't a real Assembly/Mandalam constituency —
+    // so those are intentionally not looked up or shown here any more.
     var districtList =
         await DbServices.db.getAllDistrict(nominationEditDetails['state']);
     for (var i in districtList) {
@@ -160,45 +161,36 @@ class ROAccessController extends GetxController {
       }
     }
 
-    var mandalamList = await DbServices.db.getAllMandalams(
-        selectedEditAssembly!,
-        stateCode: nominationEditDetails['state']);
-    for (var i in mandalamList) {
-      if (i.mandalamName == nominationEditDetails['mandalam_name']) {
-        selectedEditMandalam = i.mandalamCode;
-        // mandalamListEditDropDown
-      }
-    }
-    // await Future.delayed(const Duration(microseconds: 100));
     getDistrictListeditScreen();
-    getAssemblyListEditScreen();
-    getMandalamListEditScreen();
-    usernameController.text = nominationDetails2['first_name'];
-    lastNameController.text = nominationDetails2['last_name'];
+    usernameController.text = nominationDetails2['first_name'] ?? '';
+    lastNameController.text = nominationDetails2['last_name'] ?? '';
     if (nominationDetails2['gender'] != null) {
-      DropdownItem result = genders
-          .where((test) => test.value == nominationDetails2['gender'])
-          .first;
-      selectedGender = result.value;
+      final matches = genders
+          .where((test) => test.value == nominationDetails2['gender']);
+      if (matches.isNotEmpty) selectedGender = matches.first.value;
     }
-    if (nominationDetails2['dob'] != null) {
-      DateTime date = DateFormat("dd/MM/yyyy").parse(nominationDetails2['dob']);
-      selectedDate = "${date.day}-${date.month}-${date.year}";
+    if (nominationDetails2['dob'] != null &&
+        nominationDetails2['dob'].toString().isNotEmpty) {
+      try {
+        DateTime date =
+            DateFormat("dd/MM/yyyy").parse(nominationDetails2['dob']);
+        selectedDate = "${date.day}-${date.month}-${date.year}";
+        eventDate = date;
+      } catch (_) {}
     }
 
-    if (nominationDetails2['category'] != null) {
-      Category result = categoryList!
-          .where((test) => nominationDetails2['category'] == test.categoryCode)
-          .first;
-      selectedCategory = result.categoryCode;
+    if (nominationDetails2['category'] != null && categoryList != null) {
+      final matches = categoryList!.where(
+          (test) => nominationDetails2['category'] == test.categoryCode);
+      if (matches.isNotEmpty) selectedCategory = matches.first.categoryCode;
     }
-    DropdownItem result2 = candidateLevelList
-        .where((test) =>
-            test.name.toLowerCase() ==
-            nominationDetails2['contesting_for'].toString().toLowerCase())
-        .first;
-    selectedEditCandidature = result2.value;
-    // update();
+    if (nominationDetails2['contesting_for'] != null) {
+      final matches = candidateLevelList.where((test) =>
+          test.name.toLowerCase() ==
+          nominationDetails2['contesting_for'].toString().toLowerCase());
+      if (matches.isNotEmpty) selectedEditCandidature = matches.first.value;
+    }
+    update();
   }
 
   bool validateEditpage() {
@@ -247,26 +239,20 @@ class ROAccessController extends GetxController {
   }
 
   editValidate(BuildContext context) async {
+    // selectedEditCandidature holds the BALLOT text (e.g. "COLLEGE"), but
+    // MASTER_LEVEL_ID needs the real Nomination LEVEL code sent at
+    // submission time (nominations_provider.dart / _phase2.dart).
     String memberlevelid = '';
     if (selectedEditCandidature == 'STATE PRESIDENT') {
       memberlevelid = '10';
-      update();
-    } else if (selectedEditCandidature == 'STATE GENERAL SECRETARY') {
-      memberlevelid = '20';
-      update();
     } else if (selectedEditCandidature == 'DISTRICT PRESIDENT') {
+      memberlevelid = '20';
+    } else if (selectedEditCandidature == 'COLLEGE') {
       memberlevelid = '30';
-      update();
-    } else if (selectedEditCandidature == 'DISTRICT GENERAL SECRETARY') {
-      memberlevelid = '80';
-      update();
-    } else if (selectedEditCandidature == 'ASSEMBLY') {
-      memberlevelid = '40';
-      update();
-    } else {
+    } else if (selectedEditCandidature == 'STATE COMMITTEE') {
       memberlevelid = '50';
-      update();
     }
+    update();
 
     // String assemblycode = '';
     // String districcode = '';
@@ -341,6 +327,9 @@ class ROAccessController extends GetxController {
   bool loadingPage = false;
   bool showVideo = false;
 
+  /// null = still checking getRODetails.php; true/false = checked.
+  bool? hasRoAccess;
+
   List<dynamic> batchMapList = [];
   SharedPreferences? sharedPreferences;
   late final RoRepo roRepo;
@@ -359,6 +348,14 @@ class ROAccessController extends GetxController {
   List<DropdownItem> mandalamDropdownItems = [];
   List<DropdownItem> candidatureDropdownItems = [];
 
+  /// Single "University/College" level for the "COLLEGE" ballot — same
+  /// field Nomination itself submits as ASSEMBLY_CODE, fetched live via
+  /// ConstantApiRepo since the generic offline Assembly/Mandalam DB this
+  /// module otherwise uses has no concept of colleges.
+  late final ConstantApiRepo constantApiRepo;
+  String? selectedCollege;
+  List<DropdownItem> collegeDropdownItems = [];
+
   List<dynamic> nominationDetails = [];
 
   dynamic selectedNomination;
@@ -374,13 +371,18 @@ class ROAccessController extends GetxController {
     'EBC': 'EBC'
   };
 
+  /// Only the ballot types that actually exist in Nomination (Phase 1 +
+  /// Phase 2 simplified form) — not the generic IYC org-hierarchy levels
+  /// (State/District GS, Assembly, Mandalam) this list was copied from.
+  /// Values are the literal "BALLOT" name strings getNomination.php expects
+  /// (confirmed against a live request/response), NOT the numeric LEVEL
+  /// code nominations_provider.dart sends at submission time — those are
+  /// two different conventions on the backend.
   List<DropdownItem> candidateLevelList = [
     DropdownItem("State President", "STATE PRESIDENT"),
-    DropdownItem("State General Secretary", "STATE GENERAL SECRETARY"),
     DropdownItem("District President", "DISTRICT PRESIDENT"),
-    DropdownItem("District General Secretary", "DISTRICT GENERAL SECRETARY"),
-    DropdownItem("Assembly/Ward", "ASSEMBLY"),
-    DropdownItem("Mandalam/Block/Ward", "MANDALAM")
+    DropdownItem("College/University President", "COLLEGE"),
+    DropdownItem("State Committee", "STATE COMMITTEE"),
   ];
 
   String roId = '';
@@ -404,6 +406,10 @@ class ROAccessController extends GetxController {
     roRepo.dioClient = DioClient(Urls.baseUrl, Dio(),
         loggingInterceptor: LoggingInterceptor(),
         sharedPreferences: sharedPreferences!);
+    constantApiRepo = ConstantApiRepo(
+        dioClient: DioClient(Urls.baseUrl, Dio(),
+            loggingInterceptor: LoggingInterceptor(),
+            sharedPreferences: sharedPreferences!));
     await getStatesList();
     categoryList = await DbServices.db.getAllCategory();
 
@@ -492,6 +498,8 @@ class ROAccessController extends GetxController {
     selectedMandalamBlockWard = null;
     mandalamDropdownItems.clear();
     assemblyDropdownItems.clear();
+    selectedCollege = null;
+    collegeDropdownItems.clear();
     var assemblyList = await DbServices.db.getAllAssembly(
         Districts(
             id: 0,
@@ -503,7 +511,9 @@ class ROAccessController extends GetxController {
     for (var i in assemblyList) {
       assemblyDropdownItems.add(DropdownItem(i.name, i.assemblyCode));
     }
-    // await getAssemblyList();
+    if (selectedCandidature == "COLLEGE") {
+      await getCollegeList();
+    }
     update();
   }
 
@@ -511,6 +521,34 @@ class ROAccessController extends GetxController {
     selectedAssembly = assembly;
     selectedMandalamBlockWard = null;
     await getMandalamList();
+    update();
+  }
+
+  /// Single "University/College" level for the "COLLEGE" ballot — same live
+  /// API (ConstantApiRepo.getUniversityBallotApi) and response fields
+  /// (college_code/college_name) Nomination itself uses to populate
+  /// ASSEMBLY_CODE/ASSEMBLY_NAME at submission time.
+  Future<void> getCollegeList() async {
+    collegeDropdownItems.clear();
+    selectedCollege = null;
+    ApiResponse apiResponse = await constantApiRepo.getUniversityBallotApi(
+        selectedState?.stateCode, selectedDistrict);
+    if (apiResponse.response != null &&
+        apiResponse.response!.statusCode == 200) {
+      final responseDecoded =
+          jsonDecode(utf8.decode(base64Decode(apiResponse.response!.data)));
+      if (responseDecoded['status'] == "SUCCESS") {
+        for (var i in responseDecoded["response"]) {
+          collegeDropdownItems
+              .add(DropdownItem(i['college_name'], i['college_code']));
+        }
+      }
+    }
+    update();
+  }
+
+  void changeCollege(String college) {
+    selectedCollege = college;
     update();
   }
 
@@ -531,6 +569,8 @@ class ROAccessController extends GetxController {
     selectedDistrict = null;
     selectedAssembly = null;
     selectedMandalamBlockWard = null;
+    selectedCollege = null;
+    collegeDropdownItems.clear();
     update();
   }
 
@@ -545,6 +585,12 @@ class ROAccessController extends GetxController {
     update();
   }
 
+  /// getRODetails.php now returns a list of RO records, e.g.
+  /// {"status":"SUCCESS","response":[{"ID":"2","FIRST_NAME":"Spurthi","STATE_CODE":"BR"}]}
+  /// rather than the RO_ID as a bare string. Only a SUCCESS status with a
+  /// non-empty list means this user is actually a registered RO — anything
+  /// else (error status, or an empty list) must block access entirely
+  /// rather than let them browse the filter screen with an empty RO_ID.
   Future<String> getRoDetails() async {
     loadingPage = true;
     ApiResponse apiResponse = await roRepo.getRoDetails();
@@ -555,10 +601,19 @@ class ROAccessController extends GetxController {
           jsonDecode(utf8.decode(base64Decode(apiResponse.response!.data)));
       print(responseDecoded);
       if (responseDecoded['status'] == "SUCCESS") {
-        loadingPage = true;
+        final List response = responseDecoded['response'] ?? [];
+        if (response.isNotEmpty && response[0]['ID'] != null) {
+          hasRoAccess = true;
+          loadingPage = true;
+          update();
+          return '${response[0]['ID']}';
+        }
+        hasRoAccess = false;
+        loadingPage = false;
         update();
-        return responseDecoded['response'];
+        return '';
       } else {
+        hasRoAccess = false;
         loadingPage = false;
         update();
         if (responseDecoded['error_code'] == 1001) {
@@ -569,6 +624,7 @@ class ROAccessController extends GetxController {
         return '';
       }
     }
+    hasRoAccess = false;
     return '';
   }
 
@@ -585,7 +641,10 @@ class ROAccessController extends GetxController {
         ballot: selectedCandidature,
         state: selectedState!.stateCode,
         district: selectedDistrict,
-        assembly: selectedAssembly,
+        // The selected College is sent as ASSEMBLY_CODE — selectedAssembly
+        // is the old generic-hierarchy field, unused by any Nomination
+        // ballot type now.
+        assembly: selectedCollege,
         mandalam: selectedMandalamBlockWard);
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
@@ -595,15 +654,41 @@ class ROAccessController extends GetxController {
         nominationDetails = responseDecoded["response"];
         ProgressDialogUtils.closeDialog();
         update();
+        if (nominationDetails.isNotEmpty) {
+          Get.to(() => const RoNominationListScreen());
+        } else {
+          _showNoDataDialog();
+        }
       } else {
         ProgressDialogUtils.closeDialog();
         if (responseDecoded['error_code'] == 1001) {
           handleUpdateBox();
         } else if (responseDecoded['error_code'] == 9999) {
           CustomSnackBar.showErrorSnackBar(responseDecoded['response']);
-        } else {}
+        } else {
+          // e.g. error_code 1000 "No data found" for this ballot/filter.
+          _showNoDataDialog();
+        }
       }
     }
+  }
+
+  void _showNoDataDialog() {
+    Get.dialog(
+      AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('No data'),
+        content: const Text(
+            'No nominations were found for the selected ballot and filters.'),
+        actions: [
+          TextButton(
+            onPressed: Get.back,
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   String remarkText = '';

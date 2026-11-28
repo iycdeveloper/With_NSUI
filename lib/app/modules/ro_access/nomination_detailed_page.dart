@@ -1,15 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:iyc/app/core/app_export.dart';
 import 'package:iyc/app/core/utils/snackbar.dart';
-import 'package:iyc/app/modules/ro_access/membership/membership_ro_controller.dart';
 import 'package:iyc/app/modules/ro_access/ro_access_controller.dart';
-import 'package:iyc/app/widgets/app_bar/appbar_image.dart';
-import 'package:iyc/app/widgets/app_bar/appbar_subtitle_1.dart';
-import 'package:iyc/app/widgets/app_bar/custom_app_bar.dart';
-import 'package:iyc/app/widgets/custom_outlined_button.dart';
+import 'package:iyc/screens/ui/scrutiny/widgets/scrutiny_theme.dart';
 import 'package:iyc/screens/widgets/custom_button.dart';
-import 'package:photo_view/photo_view.dart';
 import 'package:video_player/video_player.dart';
 import 'package:widget_zoom/widget_zoom.dart';
 
@@ -24,127 +18,152 @@ class NominationDetailScreen extends StatelessWidget {
         child: logic.showVideo
             ? VideoPlayerExample(videoUrl: nominationDetail['video'])
             : Scaffold(
-                appBar: CustomAppBar(
-                    leadingWidth: 44.h,
-                    leading: AppbarImage(
-                        onTap: Get.back,
-                        svgPath: ImageConstant.imgBiarrowleftIndigo800,
-                        margin: EdgeInsets.only(
-                            left: 20.h, top: 15.v, bottom: 15.v)),
-                    title: AppbarSubtitle1(
-                        text: '${nominationDetail['member_id']}',
-                        margin: EdgeInsets.only(left: 12.h)),
-                    styleType: Style.standard),
+                backgroundColor: Colors.transparent,
+                appBar: ScrutinyTheme.appBar(
+                    context, '${nominationDetail['member_id']}',
+                    actions: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                            color: ScrutinyTheme.brand, size: 18),
+                        onPressed: Get.back,
+                      ),
+                    ]),
                 bottomSheet: Container(
-                  height: 50,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x1A000000),
+                        blurRadius: 14,
+                        offset: Offset(0, -4),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   child: Row(
                     children: [
                       Expanded(
-                        child: InkWell(
+                        child: _decisionButton(
+                          label: 'Accept',
+                          icon: Icons.check_rounded,
+                          color: const Color(0xFF2E7D32),
                           onTap: () => showAlertDialog(
                               'Accept', '${nominationDetail['member_id']}'),
-                          child: Container(
-                            color: Colors.green.withOpacity(0.7),
-                            child: Center(
-                                child: Text(
-                              'Accept',
-                              style:
-                                  TextStyle(color: Colors.black, fontSize: 20),
-                            )),
-                          ),
                         ),
                       ),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: InkWell(
+                        child: _decisionButton(
+                          label: 'On Hold',
+                          icon: Icons.pause_circle_outline_rounded,
+                          color: const Color(0xFFB7791F),
                           onTap: () => showAlertDialog(
                               'On Hold', '${nominationDetail['member_id']}'),
-                          child: Container(
-                            color: Colors.yellow.withOpacity(0.7),
-                            child: Center(
-                                child: Text(
-                              'On Hold',
-                              style:
-                                  TextStyle(color: Colors.black, fontSize: 20),
-                            )),
-                          ),
                         ),
                       ),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: InkWell(
+                        child: _decisionButton(
+                          label: 'Reject',
+                          icon: Icons.close_rounded,
+                          color: const Color(0xFFC62828),
                           onTap: () => showAlertDialog(
                               'Reject', '${nominationDetail['member_id']}'),
-                          child: Container(
-                            color: Colors.red.withOpacity(0.7),
-                            child: Center(
-                                child: Text(
-                              'Reject',
-                              style:
-                                  TextStyle(color: Colors.black, fontSize: 20),
-                            )),
-                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                body: Padding(
-                  padding: const EdgeInsets.all(8.0),
+                body: ScrutinyPageBackground(
                   child: ListView(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 90),
                     children: [
-                      detailTile(
-                          '${'${nominationDetail['contesting_for'] ?? '--'}'}',
-                          'Contesting For'),
-                      detailTile(
-                          '${'${nominationDetail['first_name'] ?? '--'}'}',
-                          'First Name'),
-                      detailTile(
-                          '${'${nominationDetail['last_name'] ?? '--'}'}',
-                          'Last Name'),
-                      detailTile('${'${nominationDetail['mobile'] ?? '--'}'}',
-                          'mobile'),
-                      detailTile(
-                          '${nominationDetail['gender'] == "M" ? 'Male' : 'Female'}',
-                          'Gender'),
-                      detailTile(
-                          '${logic.stateList!.firstWhere((element) => element.stateCode == '${nominationDetail['state']}').name}',
-                          'State'),
-                      detailTile('${'${nominationDetail['ds_name'] ?? '--'}'}',
-                          'District'),
-                      detailTile('${'${nominationDetail['as_name'] ?? '--'}'}',
-                          'Assembly'),
-                      detailTile(
-                          '${'${nominationDetail['mandalam_name'] ?? '--'}'}',
-                          'Mandalam'),
-                      detailTile(
-                          '${logic.category[nominationDetail['category']] ?? '--'}',
-                          'Category'),
+                      ScrutinySectionHeader(
+                          icon: Icons.flag_rounded, title: 'Status'),
+                      infoCard([
+                        MapEntry('Submitted On',
+                            '${nominationDetail['created_on'] ?? ''}'),
+                        MapEntry(
+                            'Remark', '${nominationDetail['remark'] ?? ''}'),
+                      ]),
+                      ScrutinySectionHeader(
+                          icon: Icons.badge_rounded, title: 'Candidate Details'),
+                      infoCard([
+                        MapEntry('Contesting For',
+                            '${nominationDetail['contesting_for'] ?? ''}'),
+                        MapEntry('First Name',
+                            '${nominationDetail['first_name'] ?? ''}'),
+                        MapEntry(
+                            'Last Name',
+                            (nominationDetail['last_name'] ?? '').toString().isEmpty
+                                ? '--'
+                                : nominationDetail['last_name']),
+                        MapEntry('Mobile', '${nominationDetail['mobile'] ?? ''}'),
+                        MapEntry('Email', '${nominationDetail['email'] ?? ''}'),
+                        MapEntry('Date of Birth', '${nominationDetail['dob'] ?? ''}'),
+                        MapEntry('Gender',
+                            nominationDetail['gender'] == null
+                                ? ''
+                                : (nominationDetail['gender'] == "M"
+                                    ? 'Male'
+                                    : 'Female')),
+                        MapEntry(
+                            'State',
+                            logic.stateList!
+                                    .firstWhere((element) =>
+                                        element.stateCode ==
+                                        '${nominationDetail['state']}',
+                                        orElse: () => logic.stateList!.first)
+                                    .name),
+                        MapEntry(
+                            'District', '${nominationDetail['ds_name'] ?? ''}'),
+                        MapEntry('College', '${nominationDetail['as_name'] ?? ''}'),
+                        MapEntry(
+                            'Category',
+                            '${logic.category[nominationDetail['category']] ?? ''}'),
+                        MapEntry(
+                            'ID Value', '${nominationDetail['id_value'] ?? ''}'),
+                        MapEntry('Student ID Value',
+                            '${nominationDetail['student_id_value'] ?? ''}'),
+                        MapEntry('Course', '${nominationDetail['course'] ?? ''}'),
+                        MapEntry('Criminal Case',
+                            '${nominationDetail['criminal_cases'] ?? ''}'),
+                      ]),
+                      ScrutinySectionHeader(
+                          icon: Icons.folder_copy_rounded,
+                          title: 'Documents'),
                       if (nominationDetail['caste_certificate_doc'] != null &&
                           nominationDetail['caste_certificate_doc'] != "")
                         docTile(
-                            '${'${nominationDetail['caste_certificate_doc'] ?? ''}'}',
-                            'Category'),
-                      docTile(
-                          '${'${nominationDetail['photo'] ?? ''}'}', 'Photo'),
-                      docTile('${'${nominationDetail['id_front'] ?? ''}'}',
+                            '${nominationDetail['caste_certificate_doc'] ?? ''}',
+                            'Category Doc'),
+                      if (nominationDetail['bpl_certificate_doc'] != null &&
+                          nominationDetail['bpl_certificate_doc'] != "")
+                        docTile(
+                            '${nominationDetail['bpl_certificate_doc'] ?? ''}',
+                            'BPL Card Doc'),
+                      docTile('${nominationDetail['photo'] ?? ''}', 'Photo'),
+                      docTile('${nominationDetail['id_front'] ?? ''}',
                           'ID Front View'),
-                      docTile('${'${nominationDetail['id_back'] ?? ''}'}',
+                      docTile('${nominationDetail['id_back'] ?? ''}',
                           'ID Back View'),
-                      docTile(
-                          '${'${nominationDetail['video'] ?? ''}'}', 'Video',
+                      if (nominationDetail['student_id_doc'] != null &&
+                          nominationDetail['student_id_doc'] != "")
+                        docTile('${nominationDetail['student_id_doc']}',
+                            'Student ID Front'),
+                      if (nominationDetail['student_id_back'] != null &&
+                          nominationDetail['student_id_back'] != "")
+                        docTile('${nominationDetail['student_id_back']}',
+                            'Student ID Back'),
+                      docTile('${nominationDetail['video'] ?? ''}', 'Video',
                           isVideo: true),
-                      docTile('${'${nominationDetail['dob_proof_doc'] ?? ''}'}',
+                      docTile('${nominationDetail['dob_proof_doc'] ?? ''}',
                           'DOB Proof Doc'),
-                      detailTile(
-                          '${'${nominationDetail['criminal_cases'] ?? '--'}'}',
-                          'Criminal Case'),
-                      if ('${'${nominationDetail['criminal_cases'] ?? '--'}'}' ==
+                      if ('${nominationDetail['criminal_cases'] ?? '--'}' ==
                           'Yes')
                         docTile(
-                            '${'${nominationDetail['CriminalCaseDoc'] ?? ''}'}',
+                            '${nominationDetail['CriminalCaseDoc'] ?? ''}',
                             'Criminal Case Doc'),
-                      SizedBox(
-                        height: 80,
-                      )
                     ],
                   ),
                 ),
@@ -153,24 +172,79 @@ class NominationDetailScreen extends StatelessWidget {
     });
   }
 
-  Widget detailTile(String title, String subTitle) => Container(
-        margin: EdgeInsets.only(top: 5),
+  Widget _decisionButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border:
-              Border.all(width: 1, color: Colors.lightBlue.withOpacity(0.1)),
+          color: color,
+          borderRadius: BorderRadius.circular(14),
         ),
-        child: ListTile(
-          title: Text(
-            title,
-            style: TextStyle(color: Colors.black),
-          ),
-          subtitle: Text(subTitle),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white, size: 18),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 
-  Widget docTile(String url, String title, {bool isVideo = false}) => InkWell(
+  /// One compact card per section instead of a full ScrutinyCard per field
+  /// — cuts the repeated margin/padding/shadow overhead that was leaving a
+  /// lot of empty space between single-line fields. Rows with an empty
+  /// value are skipped entirely rather than shown as "--".
+  Widget infoCard(List<MapEntry<String, String>> rows) {
+    final filled = rows.where((e) => e.value.trim().isNotEmpty).toList();
+    if (filled.isEmpty) return const SizedBox.shrink();
+    return ScrutinyCard(
+      child: Column(
+        children: [
+          for (int i = 0; i < filled.length; i++) ...[
+            if (i != 0) Divider(height: 1, color: ScrutinyTheme.hairline),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 120,
+                    child: Text(filled[i].key,
+                        style: TextStyle(
+                            color: Colors.grey[600], fontSize: 12.5)),
+                  ),
+                  Expanded(
+                    child: Text(filled[i].value,
+                        style: const TextStyle(
+                            color: ScrutinyTheme.ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget docTile(String url, String title, {bool isVideo = false}) => ScrutinyCard(
         onTap: () {
           if (url.isEmpty) {
             CustomSnackBar.showErrorSnackBar('Doc not available');
@@ -183,15 +257,14 @@ class NominationDetailScreen extends StatelessWidget {
           showModalBottomSheet<void>(
             context: Get.context!,
             isDismissible: false,
-            // useSafeArea: false,
             enableDrag: false,
             useRootNavigator: true,
             isScrollControlled: true,
             builder: (BuildContext context) {
               return InteractiveViewer(
                 child: Container(
-                    margin: EdgeInsets.only(top: 100),
-                    decoration: BoxDecoration(
+                    margin: const EdgeInsets.only(top: 100),
+                    decoration: const BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.only(
                             topLeft: Radius.circular(24),
@@ -200,97 +273,101 @@ class NominationDetailScreen extends StatelessWidget {
                     height: double.maxFinite,
                     child: ListView(children: [
                       Container(
-                          decoration: BoxDecoration(
-                              // color: Colors.white,
-                              color: appTheme.indigo800,
+                          decoration: const BoxDecoration(
+                              gradient: ScrutinyTheme.heroGradient,
                               borderRadius: BorderRadius.only(
                                   topLeft: Radius.circular(24),
                                   topRight: Radius.circular(24))),
                           width: double.maxFinite,
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 20.h, vertical: 17.v),
+                          padding:
+                              const EdgeInsets.symmetric(
+                                  horizontal: 20, vertical: 17),
                           child: Text(
                             title,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16),
                           )),
-
                       WidgetZoom(
                         heroAnimationTag: 'tag',
-                        zoomWidget: Image.network(
-                          url,
-                          // width: 150,
-                          // height: 150,
-                        ),
+                        zoomWidget: Image.network(url),
                       ),
-
-                      //below one is old
-                      // CustomImageView(
-                      //   url: url,
-                      //   // color: Colors.black,
-                      // ),
-                      SizedBox(height: 15.v),
-                      CustomOutlinedButton(
-                          width: 220.h,
-                          height: 40.h,
-                          text: "Back".toUpperCase(),
-                          buttonStyle: CustomButtonStyles.outlinePrimary,
-                          onTap: Get.back),
-                      SizedBox(height: 5.v)
+                      const SizedBox(height: 15),
+                      ScrutinyGradientButton(
+                        label: 'Back',
+                        margin: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 5),
+                        onTap: Get.back,
+                      ),
+                      const SizedBox(height: 10),
                     ])),
               );
             },
           );
         },
-        child: Container(
-          margin: EdgeInsets.only(top: 5),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border:
-                Border.all(width: 1, color: Colors.lightBlue.withOpacity(0.1)),
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.insert_drive_file_rounded,
+              color: ScrutinyTheme.brand),
+          title: Text(
+            title,
+            style: const TextStyle(
+                color: ScrutinyTheme.ink, fontWeight: FontWeight.w600),
           ),
-          child: ListTile(
-            title: Text(
-              title,
-              style: TextStyle(color: Colors.black),
-            ),
-            trailing: Text('View'),
-          ),
+          trailing: const Text('View',
+              style: TextStyle(
+                  color: ScrutinyTheme.brand, fontWeight: FontWeight.bold)),
         ),
       );
 
   void showAlertDialog(String title, String memberId) async {
-    return showCupertinoDialog(
-      context: Get.context!,
-      builder: (context) => GetBuilder<ROAccessController>(builder: (logic) {
-        return Scaffold(
-          backgroundColor: Colors.transparent,
-          body: CupertinoAlertDialog(
-            title: Text(title),
-            content: Column(
+    final actionColor = {
+      'Accept': const Color(0xFF2E7D32),
+      'On Hold': const Color(0xFFB7791F),
+      'Reject': const Color(0xFFC62828),
+    }[title]!;
+    final actionIcon = {
+      'Accept': Icons.check_circle_rounded,
+      'On Hold': Icons.pause_circle_rounded,
+      'Reject': Icons.cancel_rounded,
+    }[title]!;
+    return Get.dialog(
+      GetBuilder<ROAccessController>(builder: (logic) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Are you sure?'),
-                SizedBox(
-                  height: 20,
-                ),
+                Icon(actionIcon, color: actionColor, size: 40),
+                const SizedBox(height: 12),
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: ScrutinyTheme.ink)),
+                const SizedBox(height: 4),
+                Text('Are you sure you want to mark this nomination as $title?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                const SizedBox(height: 16),
                 TextFormField(
                   decoration: InputDecoration(
-                    labelText: 'Remark',
+                    labelText: 'Remark (optional)',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFF),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                      borderSide: BorderSide(
-                        color: Colors.grey, // Border color
-                        width: 2.0, // Border width
-                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10.0),
-                      borderSide: BorderSide(
-                        color: Colors.black, // Border color when focused
-                        width: 2.0, // Border width when focused
-                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide:
+                          const BorderSide(color: ScrutinyTheme.brand, width: 1.5),
                     ),
                   ),
                   onChanged: (value) {
@@ -298,67 +375,57 @@ class NominationDetailScreen extends StatelessWidget {
                     logic.updateRemark(value);
                   },
                 ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          side: const BorderSide(color: ScrutinyTheme.hairline),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: Get.back,
+                        child: const Text('Cancel',
+                            style: TextStyle(
+                                color: ScrutinyTheme.ink,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: actionColor,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () {
+                          Get.back();
+                          logic.updateNominationStatus(
+                              logic.roId,
+                              memberId,
+                              {
+                                'Accept': 'ACCEPT',
+                                'On Hold': 'ONHOLD',
+                                'Reject': 'REJECT'
+                              }[title]!);
+                        },
+                        child: Text(title,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
-            actions: <Widget>[
-              CupertinoDialogAction(
-                child: Text('Cancel'),
-                onPressed: Get.back,
-              ),
-              CupertinoDialogAction(
-                child: Text(title),
-                onPressed: () {
-                  Get.back();
-                  logic.updateNominationStatus(
-                      logic.roId,
-                      memberId,
-                      {
-                        'Accept': 'ACCEPT',
-                        'On Hold': 'ONHOLD',
-                        'Reject': 'REJECT'
-                      }[title]!);
-                },
-              ),
-            ],
           ),
         );
       }),
-    );
-  }
-}
-
-class ZoomableNetworkImage extends StatelessWidget {
-  final String imageUrl;
-
-  const ZoomableNetworkImage({Key? key, required this.imageUrl})
-      : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return InteractiveViewer(
-      child: Image.network(
-        imageUrl,
-        // You can add other image properties here, like fit, width, height, etc.
-        fit: BoxFit.cover,
-        loadingBuilder: (BuildContext context, Widget child,
-            ImageChunkEvent? loadingProgress) {
-          if (loadingProgress == null) {
-            return child;
-          }
-          return Center(
-            child: CircularProgressIndicator(
-              value: loadingProgress.expectedTotalBytes != null
-                  ? loadingProgress.cumulativeBytesLoaded /
-                      loadingProgress.expectedTotalBytes!
-                  : null,
-            ),
-          );
-        },
-        errorBuilder:
-            (BuildContext context, Object exception, StackTrace? stackTrace) {
-          return const Center(child: Icon(Icons.error));
-        },
-      ),
     );
   }
 }
@@ -373,8 +440,6 @@ class VideoPlayerExample extends StatefulWidget {
 
 class _VideoPlayerExampleState extends State<VideoPlayerExample> {
   late VideoPlayerController controller;
-  // String videoUrl =
-  //     'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4';
 
   @override
   void initState() {

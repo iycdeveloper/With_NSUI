@@ -3,7 +3,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:iyc/app/core/app_export.dart';
 import 'package:iyc/app/core/service/auth_service.dart';
 import 'package:iyc/app/routes/routes_management.dart';
-// import 'package:iyc/app/widgets/bottom_sheet/show_ro_access_bottom_sheet.dart'; // RO Access tile temporarily hidden from Home
+import 'package:iyc/app/widgets/bottom_sheet/show_ro_access_bottom_sheet.dart';
 import 'package:iyc/app/widgets/custom_rating_bar.dart';
 import 'package:iyc/di_container.dart';
 import 'package:iyc/helper/api_config.dart';
@@ -739,20 +739,20 @@ class HomescreenNSUI extends GetWidget<HomeNSUIController> {
                 ),
               ],
             ),
-            // const SizedBox(height: 14),
-            // Row(
-            //   children: [
-            //     _bentoTile(
-            //       title: 'RO Access',
-            //       subtitle: 'Review & approve',
-            //       svgname: 'roaccess',
-            //       colors: const [Color(0xFF2E7D32), Color(0xFF66BB6A)],
-            //       onTap: showRoAccessBottomSheet,
-            //     ),
-            //     const SizedBox(width: 14),
-            //     const Expanded(child: SizedBox()),
-            //   ],
-            // ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                _bentoTile(
+                  title: 'RO Access',
+                  subtitle: 'Review & approve',
+                  svgname: 'roaccess',
+                  colors: const [Color(0xFF2E7D32), Color(0xFF66BB6A)],
+                  onTap: showRoAccessBottomSheet,
+                ),
+                const SizedBox(width: 14),
+                const Expanded(child: SizedBox()),
+              ],
+            ),
           ],
         ),
       ),
